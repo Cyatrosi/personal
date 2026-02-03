@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>For You</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* Global layout */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #fdf5f7 0, #f7e2ea 40%, #f0d3df 100%);
+      color: #1f1b2d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Letter wrapper (envelope background + letter inside) */
+    .letter-wrapper {
+      max-width: 800px;
+      width: 100%;
+      padding: 2.5rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* The "paper" */
+    .page {
+      max-width: 720px;
+      width: 100%;
+      background: #fffdf7;
+      border-radius: 12px;
+      padding: 2.6rem 2.3rem;
+      box-shadow:
+        0 18px 45px rgba(0, 0, 0, 0.08),
+        0 0 0 1px rgba(255, 255, 255, 0.7);
+      position: relative;
+      overflow: hidden;
+      display: none; /* hidden by default */
+      border: 1px solid rgba(222, 211, 190, 0.9);
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* Subtle paper lines to feel like a letter */
+    .page::before {
+      content: "";
+      position: absolute;
+      inset: 1.2rem 1rem;
+      background-image: linear-gradient(
+        to bottom,
+        rgba(230, 220, 205, 0.16) 1px,
+        transparent 24px
+      );
+      background-size: 100% 26px;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #e91e63;
+      margin-bottom: 0.9rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 1.2rem;
+    }
+
+    p {
+      line-height: 1.7;
+      font-size: 1rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .lead {
+      font-size: 1.05rem;
+      margin-bottom: 1.3rem;
+    }
+
+    .muted {
+      color: #7c7488;
+      font-size: 0.9rem;
+    }
+
+    /* Intro / envelope feeling */
+    .opening-title {
+      font-size: 2.1rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .to-line {
+      font-size: 1rem;
+      color: #7c7488;
+      margin-bottom: 1.6rem;
+    }
+
+    .handwritten {
+      font-family: "Georgia", "Times New Roman", serif;
+      font-style: italic;
+    }
+
+    /* Lists */
+    .moments,
+    .reasons {
+      list-style: none;
+      margin-top: 0.3rem;
+    }
+
+    .moments li,
+    .reasons li {
+      padding: 0.55rem 0;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+      display: flex;
+      gap: 0.6rem;
+      align-items: flex-start;
+    }
+
+    .moments li:last-child,
+    .reasons li:last-child {
+      border-bottom: none;
+    }
+
+    .bullet {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #e91e63;
+      margin-top: 0.42rem;
+    }
+
+    /* Navigation buttons */
+    .nav-buttons {
+      margin-top: 1.8rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      position: relative;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.7rem 1.6rem;
+      border-radius: 999px;
+      border: none;
+      text-decoration: none;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition:
+        background 0.15s ease,
+        color 0.15s ease,
+        box-shadow 0.15s ease,
+        transform 0.2s ease;
+    }
+
+    .btn-primary {
+      background: #e91e63;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(233, 30, 99, 0.25);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 30px rgba(233, 30, 99, 0.3);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: #7c7488;
+      border: 1px solid rgba(124, 116, 136, 0.35);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(124, 116, 136, 0.06);
+    }
+
+    /* Small footer text */
+    .footer-note {
+      margin-top: 1.4rem;
+      font-size: 0.8rem;
+      color: #a098b0;
+    }
+
+    /* Final question emphasis */
+    .big-question {
+      font-size: 1.4rem;
+      margin: 1.4rem 0 0.9rem;
+      font-weight: 600;
+    }
+
+    /* Centered block (used for ring page) */
+    .centered {
+      text-align: center;
+    }
+
+    /* === SIMPLER RING === */
+    .ring-wrapper {
+      display: flex;
+      justify-content: center;
+      margin: 2rem auto 1.5rem;
+    }
+
+    .ring {
+      width: 130px;
+      height: 130px;
+      border-radius: 999px;
+      border: 6px solid #d9b36c;              /* gold band */
+      position: relative;
+      background: radial-gradient(circle at 30% 20%, #fff7d3, #d9b36c 70%);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    /* inner hole */
+    .ring::before {
+      content: "";
+      position: absolute;
+      inset: 20px;
+      border-radius: 50%;
+      background: #fffdf7; /* same as letter bg */
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+    }
+
+    /* small simple diamond */
+    .diamond {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, #ffffff, #f5f2ff);
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.15);
+      border-radius: 4px;
+    }
+
+    /* GRAND CONGRATS OVERLAY */
+    .congrats {
+      position: absolute;
+      inset: 0;
+      background: rgba(253, 245, 247, 0.98);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      z-index: 5;
+    }
+
+    .congrats.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .congrats-inner {
+      text-align: center;
+      max-width: 420px;
+      padding: 1.6rem;
+    }
+
+    .congrats-title {
+      font-size: 2.2rem;
+      margin-bottom: 0.6rem;
+      background: linear-gradient(120deg, #e91e63, #ff8a80);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .congrats-text {
+      font-size: 1rem;
+      color: #4a4155;
+      margin-bottom: 0.3rem;
+    }
+
+    .congrats-sub {
+      font-size: 0.9rem;
+      color: #7c7488;
+      margin-top: 0.8rem;
+    }
+
+    @keyframes floatHearts {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 0;
+      }
+      20% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-60px) scale(1.2);
+        opacity: 0;
+      }
+    }
+
+    .heart {
+      display: inline-block;
+      margin: 0 0.1rem;
+      animation: floatHearts 2.4s ease-in-out infinite;
+    }
+
+    .heart:nth-child(2) { animation-delay: 0.3s; }
+    .heart:nth-child(3) { animation-delay: 0.6s; }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 600px) {
+      .page {
+        padding: 2rem 1.4rem;
+      }
+
+      h1 {
+        font-size: 1.7rem;
+      }
+
+      .nav-buttons {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="letter-wrapper">
+    <!-- PAGE 1: Opening the letter -->
+    <main class="page active" id="page-1">
+      <div class="content">
+        <div class="eyebrow">A letter for my Princess</div>
+        <h1 class="opening-title">Open when you’re ready to feel loved</h1>
+        <p class="to-line handwritten">
+          To the person who quietly became my favorite part of every day.
+        </p>
+
+        <p class="lead">
+          This isn’t just a web page. Think of it like a letter I’ve been writing to you
+          in my head for a long time — I just finally found a way to put it into words.
+        </p>
+
+        <p>
+          Every little conversation, every laugh we’ve shared, every moment you’ve been there…
+          they’ve all added up to something I don’t really know how to describe in one line.
+        </p>
+
+        <p>
+          So instead of rushing it, I wanted you to read this slowly — page by page, like
+          turning the sheets of a love letter meant only for you.
+        </p>
+
+        <p class="muted">
+          When you’re ready, turn the page.  
+          The rest of this letter is waiting for you.
+        </p>
+
+        <div class="nav-buttons">
+          <span></span>
+          <button class="btn btn-primary" type="button" onclick="showPage(2)">Open the letter</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- PAGE 2: Feelings -->
+    <main class="page" id="page-2">
+      <div class="content">
+        <div class="eyebrow">Page 1</div>
+        <h1>What you’ve come to mean to me</h1>
+
+        <p class="lead">
+          I don’t always say it, but my days feel different because you are in them.
+        </p>
+
+        <p>
+          The way you talk, the way you laugh, the way you notice the small things about me…
+          it all stays with me long after we say goodbye. I catch myself replaying our
+          conversations and smiling at random moments, just because of you.
+        </p>
+
+        <p>
+          You’ve quietly become the person I look for — in my notifications, in my day,
+          in my thoughts, at night and in my dreams. Even on the hard days, knowing I’ll get to talk to you
+          somehow takes away all my stress.
+        </p>
+
+        <p class="muted">
+          This is the part of the letter where I’m just being honest:  
+          you matter to me more than I’ve been able to say out loud.
+        </p>
+
+        <div class="nav-buttons">
+          <button class="btn btn-secondary" type="button" onclick="showPage(1)">Back</button>
+          <button class="btn btn-primary" type="button" onclick="showPage(3)">Next page</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- PAGE 3: Moments -->
+    <main class="page" id="page-3">
+      <div class="content">
+        <div class="eyebrow">Page 2</div>
+        <h1>Some moments I can’t forget</h1>
+
+        <p class="lead">
+          There are a few memories with you that play in my head like my favorite scenes from a movie.
+        </p>
+
+        <ul class="moments">
+          <li>
+            <span class="bullet"></span>
+            <p>
+              The first time we met and you were holding my hand walking along the street
+              to go to Andhra Bhawan.
+            </p>
+          </li>
+          <li>
+            <span class="bullet"></span>
+            <p>
+              That moment when we were watching a movie and we discussed about the stupid question
+              "Which sense would you have if you can only have one ?"
+            </p>
+          </li>
+          <li>
+            <span class="bullet"></span>
+            <p>
+              The time when we were stiing in cobh, waiting for the train but we we so busy tallking to 
+              each other that we missed the last train. This was the first time I missed a train and 
+              I never thought that I would enjoy missing a train sooooo much and it would turn out as
+              one of my best memories.
+            </p>
+          </li>
+        </ul>
+
+        <p class="muted">
+          You might see these as ordinary days.  
+          But for me, they’re the kind of memories I come back to when I miss you.
+        </p>
+
+        <div class="nav-buttons">
+          <button class="btn btn-secondary" type="button" onclick="showPage(2)">Back</button>
+          <button class="btn btn-primary" type="button" onclick="showPage(4)">Next page</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- PAGE 4: Little things -->
+    <main class="page" id="page-4">
+      <div class="content">
+        <div class="eyebrow">Page 3</div>
+        <h1>The little things about you</h1>
+
+        <p class="lead">
+          It’s the small details that make me fall for you more and more.
+        </p>
+
+        <ul class="reasons">
+          <li>
+            <span class="bullet"></span>
+            <p>
+              The way your smile make me forget every ounce of stress or bad thought I have.
+              I will keep it forever
+            </p>
+          </li>
+          <li>
+            <span class="bullet"></span>
+            <p>
+              The way you care about me and respect me. I see that in your eyes and behaviour
+            </p>
+          </li>
+          <li>
+            <span class="bullet"></span>
+            <p>
+              You have such a strong character and I admire that a lot about you. 
+              The way you build youeself and still trying to work on yourself.
+              That is such an attractive quality about you 
+            </p>
+          </li>
+          <li>
+            <span class="bullet"></span>
+            <p>
+              How can I forget, the way you smell ... Ah! What a Paradise. Love it to the core
+            </p>
+          </li>
+        </ul>
+
+        <p class="muted">
+          None of this is loud or dramatic.  
+          It’s quiet, gentle, and real. Just like the way I feel about you.
+        </p>
+
+        <div class="nav-buttons">
+          <button class="btn btn-secondary" type="button" onclick="showPage(3)">Back</button>
+          <button class="btn btn-primary" type="button" onclick="showPage(5)">Next page</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- PAGE 5: Promises / future -->
+    <main class="page" id="page-5">
+      <div class="content">
+        <div class="eyebrow">Page 4</div>
+        <h1>What I want with you</h1>
+
+        <p class="lead">
+          I don’t know how long we have to stay with this distance, but I know this:
+          I want more days with you in them and I want you for all my life.
+        </p>
+
+        <p>
+          More late-night talks. More silly arguments that end in laughter.
+          More shared meals, shared stories, and shared silences that feel
+          comfortable instead of awkward.
+        </p>
+
+        <p>
+          I miss you a lot and starve to hug you. I do know one thing very clearly:
+          your presence makes everything feel a little more like home.
+          You are my Sunshine 
+        </p>
+
+        <p class="muted">
+          And this is where I finally ask you something that has been on my mind for a while now.
+        </p>
+
+        <div class="nav-buttons">
+          <button class="btn btn-secondary" type="button" onclick="showPage(4)">Back</button>
+          <button class="btn btn-primary" type="button" onclick="showPage(6)">Turn to the last page</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- PAGE 6: Ring + question -->
+    <main class="page" id="page-6">
+      <!-- Congrats overlay (shown after Yes) -->
+      <div id="congrats" class="congrats">
+        <div class="congrats-inner">
+          <div class="congrats-title">
+            She said YES <span class="heart">❤</span><span class="heart">❤</span><span class="heart">❤</span>
+          </div>
+          <p class="congrats-text">
+            Thank you for being my Valentine.
+          </p>
+          <p class="congrats-text">
+            You have no idea how happy you just made me.
+          </p>
+          <p class="congrats-sub">
+            This letter ends here, but what it means to me doesn’t.
+          </p>
+        </div>
+      </div>
+
+      <div class="content centered">
+        <div class="eyebrow">Last page</div>
+        <h1>So here is what my heart has been trying to say</h1>
+
+        <div class="ring-wrapper">
+          <div class="ring">
+            <div class="diamond"></div>
+          </div>
+        </div>
+
+        <p class="big-question">
+          Ms. Priya Nawal Will you be my Valentine?
+        </p>
+
+        <p class="lead">
+          Not just for one day, not just as a formality,  
+          but because you truly are the person I want to choose, again and again.
+        </p>
+
+        <p class="muted">
+          You don’t have to answer in any grand way.  
+          A simple “yes” from you is more than enough for me.
+        </p>
+
+        <div class="nav-buttons" style="justify-content: center; margin-top: 2rem;">
+          <button id="yesBtn" class="btn btn-primary" type="button">Yes</button>
+        </div>
+
+        <div class="footer-note">
+          (If you’ve reached this page, it already means a lot to me.)
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let frozen = false; // when true, site is non-clickable (after Yes)
+
+    function showPage(num) {
+      if (frozen) return;
+      var pages = document.querySelectorAll('.page');
+      pages.forEach(function (p) {
+        p.classList.remove('active');
+      });
+      var target = document.getElementById('page-' + num);
+      if (target) {
+        target.classList.add('active');
+        window.scrollTo(0, 0);
+      }
+    }
+
+    // Confetti simple implementation
+    (function () {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let confettiPieces = [];
+      let width, height;
+      let confettiActive = false;
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function createConfetti() {
+        confettiPieces = [];
+        const colors = ['#e91e63', '#ffb6c1', '#ffd54f', '#90caf9', '#ce93d8'];
+
+        for (let i = 0; i < 200; i++) {
+          confettiPieces.push({
+            x: Math.random() * width,
+            y: Math.random() * -height,
+            w: 6 + Math.random() * 4,
+            h: 10 + Math.random() * 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            speed: 2 + Math.random() * 4,
+            tilt: Math.random() * 10 - 5,
+            tiltSpeed: Math.random() * 0.1 - 0.05
+          });
+        }
+      }
+
+      function drawConfetti() {
+        if (!confettiActive) return;
+        ctx.clearRect(0, 0, width, height);
+        confettiPieces.forEach((p) => {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.tilt);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+
+          p.y += p.speed;
+          p.tilt += p.tiltSpeed;
+
+          if (p.y > height + 20) {
+            p.y = Math.random() * -height;
+            p.x = Math.random() * width;
+          }
+        });
+        requestAnimationFrame(drawConfetti);
+      }
+
+      window.startConfetti = function () {
+        confettiActive = true;
+        createConfetti();
+        drawConfetti();
+        // Stop after a while
+        setTimeout(() => {
+          confettiActive = false;
+          ctx.clearRect(0, 0, width, height);
+        }, 7000);
+      };
+    })();
+
+    // Yes button behaviour
+    document.addEventListener('DOMContentLoaded', function () {
+      var yesBtn = document.getElementById('yesBtn');
+      var congrats = document.getElementById('congrats');
+
+      // YES: show congratulations, start confetti, freeze site
+      if (yesBtn && congrats) {
+        yesBtn.addEventListener('click', function () {
+          if (frozen) return;
+          congrats.classList.add('show');
+          startConfetti();
+          frozen = true; // no more interactions
+        });
+      }
+
+      // Global freeze: ignore clicks on navigation once frozen == true
+      document.addEventListener('click', function (e) {
+        if (!frozen) return;
+        e.stopPropagation();
+        e.preventDefault();
+      }, true);
+    });
+  </script>
+</body>
+</html>
